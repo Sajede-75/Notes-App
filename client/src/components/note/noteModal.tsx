@@ -48,17 +48,11 @@ export const NoteModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded border border-purple-700 bg-white p-6">
+      <div className="w-10/12 lg:w-full max-w-md rounded border border-purple-700 bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-medium text-purple-800">
             {mode === "add" ? "Add Note" : "Edit Note"}
           </h2>
-          <button
-            onClick={handleClose}
-            className="text-gray-500 hover:text-gray-800"
-          >
-            ✕
-          </button>
         </div>
 
         <form onSubmit={handleSubmit(submitHandler)} className="flex flex-col gap-3">
