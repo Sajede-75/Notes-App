@@ -1,45 +1,61 @@
 import { create } from "zustand";
+import { loginApi, signupApi } from "../services/apis/authApi";
 
 interface User {
+  id: string;
   username: string;
   email: string;
 }
 
 interface AuthState {
   user: User | null;
+  token: string | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string) => Promise<boolean>;
+  signup: (username: string, email: string, password: string) => Promise<boolean>;
   logout: () => void;
 }
 
-//mock user
-const MOCK_USER = {
-  username: "sajede",
-  email: "saj@gmail.com",
-  password: "1234567",
-};
-
-const getStoredUser = (): User | null => {
-  const stored = localStorage.getItem("auth_user");
-  return stored ? JSON.parse(stored) : null;
+const getStoredAuth = () => {
+  const token = localStorage.getItem("auth_token");
+  const user = localStorage.getItem("auth_user");
+  return {
+    token: token || null,
+    user: user ? JSON.parse(user) : null,
+  };
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
-  user: getStoredUser(),
-  isAuthenticated: !!getStoredUser(),
+  ...getStoredAuth(),
+  isAuthenticated: !!getStoredAuth().token,
 
-  login: (email, password) => {
-    if (email === MOCK_USER.email && password === MOCK_USER.password) {
-      const loggedInUser = { username: MOCK_USER.username, email: MOCK_USER.email };
-      localStorage.setItem("auth_user", JSON.stringify(loggedInUser));
-      set({ user: loggedInUser, isAuthenticated: true });
+  login: async (email, password) => {
+    try {
+      const { token, user } = await loginApi(email, password);
+      localStorage.setItem("auth_token", token);
+      localStorage.setItem("auth_user", JSON.stringify(user));
+      set({ token, user, isAuthenticated: true });
       return true;
+    } catch {
+      return false;
     }
-    return false;
+  },
+
+  signup: async (username, email, password) => {
+    try {
+      const { token, user } = await signupApi(username, email, password);
+      localStorage.setItem("auth_token", token);
+      localStorage.setItem("auth_user", JSON.stringify(user));
+      set({ token, user, isAuthenticated: true });
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   logout: () => {
+    localStorage.removeItem("auth_token");
     localStorage.removeItem("auth_user");
-    set({ user: null, isAuthenticated: false });
+    set({ token: null, user: null, isAuthenticated: false });
   },
 }));
