@@ -18,7 +18,7 @@ export const MainContent = ({
       <div className="relative w-full max-h-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto">
         {notes.map((note) => (
           <div
-            key={note.id}
+            key={note.ـid}
             onClick={() => onNoteClick(note)}
             className={`relative flex flex-col w-full rounded ${note.color} p-2 h-50 cursor-pointer hover:opacity-80`}
           >

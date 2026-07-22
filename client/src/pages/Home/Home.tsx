@@ -1,23 +1,52 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MainContent } from "../../components/mainContent/MainContent";
 import Navbar from "../../components/Navbar";
 import { Sidebar } from "../../components/sidebar/Sidebar";
 import { ConfirmModal } from "../../components/common/ConfirmModal";
+import {
+  getNotesApi,
+  createNoteApi,
+  updateNoteApi,
+  deleteNoteApi,
+} from "../../services/apis/noteApi";
+import { noteKeys } from "../../services/apis/queryKeys";
 import type { Note, NoteFormValues } from "../../types/note";
 import { PageLayout } from "../../components/layout/Pagelayout";
-import { NoteModal } from "../../components/note/noteModal";
 import { NoteViewModal } from "../../components/note/noteViewModal";
+import { NoteModal } from "../../components/note/noteModal";
 
 const COLORS = ["bg-pink-200", "bg-blue-200", "bg-green-200", "bg-gray-200", "bg-red-200"];
 
 export const Home = () => {
-  const [notes, setNotes] = useState<Note[]>([
-    { id: "1", title: "note1", description: "description 1", color: "bg-pink-200" },
-    { id: "2", title: "note2", description: "description 2", color: "bg-blue-200" },
-    { id: "3", title: "note3", description: "description 3", color: "bg-green-200" },
-    { id: "4", title: "note4", description: "description 4", color: "bg-gray-200" },
-    { id: "5", title: "note5", description: "description 5", color: "bg-red-200" },
-  ]);
+  const queryClient = useQueryClient();
+
+  const { data: notes = [], isLoading, isError } = useQuery({
+    queryKey: noteKeys.all,
+    queryFn: getNotesApi,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createNoteApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: noteKeys.all });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, values }: { id: string; values: Partial<NoteFormValues> }) =>
+      updateNoteApi(id, values),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: noteKeys.all });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteNoteApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: noteKeys.all });
+    },
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
@@ -48,24 +77,34 @@ export const Home = () => {
 
   const handleSubmit = (values: NoteFormValues) => {
     if (editingNote) {
-      setNotes((prev) =>
-        prev.map((n) => (n.id === editingNote.id ? { ...n, ...values } : n))
-      );
+      updateMutation.mutate({ id: editingNote._id, values });
     } else {
-      const newNote: Note = {
-        id: crypto.randomUUID(),
-        ...values,
-        color: COLORS[notes.length % COLORS.length],
-      };
-      setNotes((prev) => [...prev, newNote]);
+      const color = COLORS[notes.length % COLORS.length];
+      createMutation.mutate({ ...values, color });
     }
   };
 
   const handleConfirmDelete = () => {
     if (!deletingNote) return;
-    setNotes((prev) => prev.filter((n) => n.id !== deletingNote.id));
+    deleteMutation.mutate(deletingNote._id);
     closeDeleteConfirm();
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <p className="text-purple-700">Loading notes...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <p className="text-red-600">Failed to load notes. Please try again.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex flex-col h-screen overflow-hidden">
@@ -86,7 +125,6 @@ export const Home = () => {
         />
       </PageLayout>
 
-      {/* Mobile-only FAB for adding a note */}
       <button
         onClick={openAddModal}
         className="fixed bottom-6 right-6 z-80 flex h-14 w-14 items-center justify-center rounded-full bg-purple-700 text-3xl text-white shadow-lg hover:bg-purple-800 md:hidden"

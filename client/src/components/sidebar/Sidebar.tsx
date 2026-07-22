@@ -1,6 +1,6 @@
 import type { Note } from "../../types/note";
 import { NoteList } from "./noteList.tsx/NoteList";
-import { ToolsSidebar } from "./tools/toolsSidebar";
+// import { ToolsSidebar } from "./tools/toolsSidebar";
 
 interface SidebarProps {
   notes: Note[];
@@ -43,7 +43,7 @@ export const Sidebar = ({
         <div className="flex lg:hidden mb-2 justify-end" onClick={onMobileClose}>
             <img alt='logo' src='./icons/close.svg' className="realtive aspect-square"/>
         </div>
-        <div className="flex flex-col gap-y-3">
+        <div className="flex flex-col gap-y-3 mt-12 md:mt-0">
           <NoteList notes={lastThreeNotes} onAddClick={onAddClick} onNoteClick={onNoteClick} />
           {/* <ToolsSidebar /> */}
         </div>

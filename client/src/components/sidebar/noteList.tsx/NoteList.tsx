@@ -22,7 +22,7 @@ export const NoteList = ({ notes, onAddClick, onNoteClick }: NoteListProps) => {
           ) : (
             notes.map((note) => (
               <li
-                key={note.id}
+                key={note.ـid}
                 onClick={() => onNoteClick(note)}
                 className={`${note.color} w-full rounded p-4 cursor-pointer`}
               >

@@ -1,19 +1,31 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signupSchema, type SignupFormValues } from "../../schemas/user";
+import { useAuthStore } from "../../store/authStore";
 
 export const Signup = () => {
+  const signup = useAuthStore((state) => state.signup);
+  const navigate = useNavigate();
+  const [signupError, setSignupError] = useState("");
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
   });
 
-  const onSubmit = (values: SignupFormValues) => {
-    console.log("Signup submitted:", values);
+  const onSubmit = async (values: SignupFormValues) => {
+    setSignupError("");
+    const success = await signup(values.username, values.email, values.password);
+    if (success) {
+      navigate("/");
+    } else {
+      setSignupError("This email is already registered");
+    }
   };
 
   return (
@@ -23,6 +35,12 @@ export const Signup = () => {
           Notes App
         </h1>
         <h2 className="mb-4 text-lg font-medium text-gray-900">Sign up</h2>
+
+        {signupError && (
+          <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-600">
+            {signupError}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
           <div>
@@ -76,9 +94,10 @@ export const Signup = () => {
 
           <button
             type="submit"
-            className="mt-2 rounded bg-purple-700 py-2 text-white hover:bg-purple-800"
+            disabled={isSubmitting}
+            className="mt-2 rounded bg-purple-700 py-2 text-white hover:bg-purple-800 disabled:opacity-50"
           >
-            Sign up
+            {isSubmitting ? "Signing up..." : "Sign up"}
           </button>
         </form>
 
